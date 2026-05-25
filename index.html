@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Premium Platform App</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            background: radial-gradient(120% 120% at 50% 0%, #0d1527 0%, #05070f 100%);
+            color: #f1f5f9;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        .tg-blur {
+            backdrop-filter: blur(30px) saturate(190%);
+            -webkit-backdrop-filter: blur(30px) saturate(190%);
+        }
+
+        .screen-transition {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        /* АНИМАЦИЯ ЖИВЫХ НЕОНОВЫХ ШАРОВ */
+        @keyframes drift-purple {
+            0% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(80px, -60px) scale(1.25); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        @keyframes drift-blue {
+            0% { transform: translate(0px, 0px) scale(1.1); }
+            50% { transform: translate(-90px, 50px) scale(0.85); }
+            100% { transform: translate(0px, 0px) scale(1.1); }
+        }
+        .animate-ball-1 { animation: drift-purple 12s infinite alternate ease-in-out; }
+        .animate-ball-2 { animation: drift-blue 14s infinite alternate ease-in-out; }
+
+        /* КАРТОЧКИ С УСИЛЕННЫМ СКРУГЛЕНИЕМ В СТИЛЕ ТГ */
+        .app-card { 
+            background-color: rgba(255, 255, 255, 0.03); 
+            border-color: rgba(255, 255, 255, 0.06); 
+            border-radius: 24px; 
+        }
+
+        .balance-banner { 
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); 
+            color: #ffffff; 
+            border-radius: 28px; 
+        }
+
+        .tab-container { 
+            background-color: rgba(0, 0, 0, 0.3); 
+            border-color: rgba(255, 255, 255, 0.05); 
+            border-radius: 18px;
+        }
+
+        /* Навигационная каретка активного таба */
+        .nav-indicator {
+            position: absolute;
+            height: 80%;
+            top: 10%;
+            border-radius: 16px;
+            transition: all 0.23s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 0;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* СТИЛЬ КАРТЫ С ЭФФЕКТОМ GLASSMORPHISM */
+        .premium-card-glass {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-radius: 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-28 relative overflow-x-hidden">
+
+    <!-- Задний фон и неоновые шары -->
+    <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+        <div id="sphere-l" class="absolute -top-20 -left-20 w-96 h-96 bg-indigo-600/20 rounded-full blur-[100px] animate-ball-1"></div>
+        <div id="sphere-r" class="absolute top-1/3 -right-20 w-[450px] h-[450px] bg-blue-500/15 rounded-full blur-[120px] animate-ball-2"></div>
+        <div id="sphere-b" class="absolute bottom-10 left-10 w-80 h-80 bg-purple-500/15 rounded-full blur-[90px] animate-ball-1"></div>
+    </div>
+
+    <!-- Шапка приложения -->
+    <header id="app-header" class="p-4 flex justify-between items-center bg-transparent z-40 relative">
+        <div onclick="openProfile()" class="flex items-center gap-3 cursor-pointer active:opacity-70 transition-all">
+            <div id="avatar-circle" class="w-10 h-10 rounded-full bg-indigo-600 border border-white/25 flex items-center justify-center font-bold text-sm text-white uppercase shadow-md">M</div>
+            <div>
+                <div id="username-text" class="text-sm font-bold tracking-tight text-white flex items-center gap-1">@cosfarm <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i></div>
+                <div class="text-[10px] text-slate-400 font-medium" id="lbl-header-sub">Профиль и ID</div>
+            </div>
+        </div>
+        
+        <div onclick="navigateTo('deposit-screen')" class="bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 border border-white/10 flex items-center cursor-pointer transition-all active:scale-95">
+            <span class="text-xs font-bold text-white tracking-wide"><span id="top-balance-val">0</span> <span class="text-[10px] uppercase text-blue-400 font-extrabold ml-0.5" id="top-currency-lbl">сум</span></span>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main id="main-content" class="flex-1 p-4 overflow-y-auto no-scrollbar z-10 relative">
+        
+        <!-- ГЛАВНЫЙ ЭКРАН -->
+        <section id="screen-home" class="screen-transition space-y-6 block">
+            <div class="balance-banner p-5 shadow-xl shadow-blue-950/20">
+                <div class="text-white/70 text-[11px] font-medium mb-1" id="lang-widget-title">Баланс аккаунта</div>
+                <div class="text-3xl font-bold tracking-tight mb-5" id="banner-balance-text">0 <span class="text-lg font-medium opacity-80" id="currency-text">сум</span></div>
+                
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="navigateTo('deposit-screen')" class="bg-white/15 hover:bg-white/20 active:scale-95 transition-all text-white rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5 text-[10px] font-medium border border-white/10">
+                        <i data-lucide="wallet" class="w-4 h-4"></i> <span id="btn-lbl-deposit">Пополнить</span>
+                    </button>
+                    <button onclick="switchMainTab('promos')" class="bg-white/15 hover:bg-white/20 active:scale-95 transition-all text-white rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5 text-[10px] font-medium border border-white/10">
+                        <i data-lucide="gift" class="w-4 h-4"></i> <span id="btn-lbl-promo">Промокоды</span>
+                    </button>
+                    <button onclick="alert('Support connected!')" class="bg-white/15 hover:bg-white/20 active:scale-95 transition-all text-white rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5 text-[10px] font-medium border border-white/10">
+                        <i data-lucide="message-square" class="w-4 h-4"></i> <span id="btn-lbl-support">Поддержка</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="tab-container flex gap-2 mb-4 p-1 rounded-2xl border">
+                    <button onclick="switchMainTab('games')" id="main-tab-games-btn" class="flex-1 bg-blue-600 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition-all">Игры</button>
+                    <button onclick="switchMainTab('promos')" id="main-tab-promos-btn" class="flex-1 text-xs font-semibold py-2.5 rounded-xl text-slate-400 transition-all">Промокоды</button>
+                </div>
+
+                <!-- КАРТОЧКА PUBG -->
+                <div id="main-tab-games" class="block">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div onclick="navigateTo('pubg-screen')" class="app-card border p-3 transition-all duration-200 active:scale-95 flex flex-col cursor-pointer group relative overflow-hidden bg-slate-900/40">
+                            <span class="absolute top-5 left-5 z-20 rounded bg-emerald-500 px-2 py-0.5 text-[8px] font-bold tracking-wider text-white uppercase shadow-sm" id="lbl-badge-instant">Мгновенно</span>
+                            
+                            <div class="w-full h-32 overflow-hidden rounded-2xl bg-slate-800 mb-3 relative shadow-md">
+                                <img src="https://i.ytimg.com/vi/38Gsk_pWqKk/maxresdefault.jpg" class="w-full h-full object-cover min-w-full min-h-full block group-hover:scale-105 transition-transform duration-300" alt="PUBG MOBILE">
+                            </div>
+                            
+                            <div class="px-1">
+                                <h3 class="text-xs font-bold tracking-wide text-white">PUBG MOBILE</h3>
+                                <p class="text-[10px] text-slate-400 mt-0.5">UC & Royale Pass</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="main-tab-promos" class="hidden space-y-3">
+                    <div class="app-card border p-4 space-y-3">
+                        <h4 class="text-xs font-bold text-white" id="lbl-promo-title">Активация бонусного кода</h4>
+                        <input type="text" id="promo-input-field" placeholder="Введите ваш промокод" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 text-xs focus:outline-none focus:border-blue-500 text-white">
+                        <button onclick="alert('Code error')" class="w-full bg-blue-600 text-white text-xs font-bold py-2.5 rounded-2xl" id="btn-promo-apply">Применить код</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН ПОПОЛНЕНИЯ БАЛАНСА С КАРТОЙ (МАТОВОЕ СТЕКЛО) -->
+        <section id="deposit-screen" class="screen-transition space-y-5 hidden opacity-0 scale-95">
+            <div class="flex items-center gap-3">
+                <button onclick="navigateBack()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white active:scale-90 transition-transform">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-white" id="lbl-deposit-title">Пополнение счета</h2>
+            </div>
+
+            <!-- Ваша Карта в блюре и транспаренте -->
+            <div class="premium-card-glass p-5 relative overflow-hidden flex flex-col justify-between h-44 aspect-[1.586/1]">
+                <div class="flex justify-between items-start w-full">
+                    <div>
+                        <p class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Реквизиты для перевода</p>
+                        <p class="text-xs font-bold text-white mt-1">Uzcard / Humo</p>
+                    </div>
+                    <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center border border-white/10">
+                        <i data-lucide="contactless" class="w-4 h-4 text-slate-300"></i>
+                    </div>
+                </div>
+
+                <div class="my-auto">
+                    <!-- Номер карты -->
+                    <p class="text-lg font-mono font-bold tracking-widest text-white flex justify-between items-center bg-black/20 px-3 py-1.5 rounded-xl border border-white/5">
+                        <span>5614 6827 7407 5636</span>
+                        <i onclick="navigator.clipboard.writeText('5614682774075636'); alert('Номер карты скопирован!')" data-lucide="copy" class="w-4 h-4 text-slate-400 cursor-pointer active:scale-70 transition-transform"></i>
+                    </p>
+                </div>
+
+                <div class="flex justify-between items-end w-full">
+                    <div>
+                        <p class="text-[8px] uppercase text-slate-400 tracking-wider">Владелец карты</p>
+                        <p class="text-xs font-bold text-slate-200 tracking-wide mt-0.5">Muhammadibrohim Anvarjonov</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] font-black text-blue-400 tracking-widest uppercase bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">PREMIUM</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Форма ввода суммы и проверки -->
+            <div class="app-card border p-5 space-y-4">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5" id="lbl-deposit-amount">Укажите сумму пополнения (UZS)</label>
+                    <input type="number" id="deposit-input-field" placeholder="Например: 50000" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 text-white font-bold tracking-wide">
+                    
+                    <!-- Быстрый выбор сумм -->
+                    <div class="grid grid-cols-3 gap-2 mt-2.5">
+                        <button onclick="setDepositAmount(10000)" class="bg-white/5 hover:bg-white/10 text-[11px] font-semibold py-2 rounded-xl border border-white/5 text-slate-300">10 000</button>
+                        <button onclick="setDepositAmount(50000)" class="bg-white/5 hover:bg-white/10 text-[11px] font-semibold py-2 rounded-xl border border-white/5 text-slate-300">50 000</button>
+                        <button onclick="setDepositAmount(100000)" class="bg-white/5 hover:bg-white/10 text-[11px] font-semibold py-2 rounded-xl border border-white/5 text-slate-300">100 000</button>
+                    </div>
+                </div>
+
+                <button onclick="processDepositVerification()" id="btn-deposit-go" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-900/30">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> <span id="btn-deposit-text">Проверить платеж</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- МАГАЗИН PUBG -->
+        <section id="pubg-screen" class="screen-transition space-y-6 hidden opacity-0 scale-95">
+            <div class="flex items-center gap-3">
+                <button onclick="navigateBack()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white active:scale-90 transition-transform">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-white">PUBG Mobile</h2>
+            </div>
+
+            <div class="space-y-3">
+                <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1" id="lbl-pubg-packages">Выберите пакет UC</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div onclick="selectProduct('60 UC', '13 500 UZS')" id="prod-60" class="product-card app-card border p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-95 transition-all border-white/10 bg-slate-900/20">
+                        <img src="https://img.icons8.com/external-flatart-icons-flat-flatarticons/64/external-coin-casino-flatart-icons-flat-flatarticons-1.png" class="w-12 h-12 mb-2" alt="60 UC">
+                        <span class="text-xs font-bold block text-white">60 UC</span>
+                        <span class="text-[11px] font-bold text-emerald-500 mt-1">13 500 UZS</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ИСТОРИЯ ОПЕРАЦИЙ -->
+        <section id="screen-history" class="screen-transition space-y-3 hidden opacity-0 scale-95">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 px-1" id="lbl-history-title">История операций</h2>
+            <div id="history-list-container" class="space-y-2.5">
+                <!-- Начальная транзакция -->
+                <div onclick="openTransactionDetails('60 UC — PUBG Mobile', '13 500 UZS', '25.05.2026, 14:20', '512497331', 'TXN-99421034')" class="app-card border p-4 flex justify-between items-center bg-slate-900/10 cursor-pointer active:scale-[0.98] transition-transform">
+                    <div>
+                        <div class="text-xs font-semibold text-white">60 UC — PUBG Mobile</div>
+                        <div class="text-[10px] text-slate-400 mt-1">25.05.2026, 14:20</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-emerald-500">13 500 UZS</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- НАСТРОЙКИ СИСТЕМЫ -->
+        <section id="screen-settings" class="screen-transition space-y-4 hidden opacity-0 scale-95">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 px-1" id="lbl-settings-title">Настройки системы</h2>
+            <div class="app-card border divide-y divide-white/[0.05] overflow-hidden">
+                <div onclick="toggleAppLanguage()" class="p-4 flex justify-between items-center active:bg-white/5 cursor-pointer transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="globe" class="w-4 h-4 text-purple-500"></i>
+                        <span class="text-xs font-medium text-white" id="lbl-settings-lang">Язык приложения</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider">
+                        <span id="lang-option-ru" class="bg-blue-600 text-white px-1.5 py-0.5 rounded-md shadow">РУС</span>
+                        <span id="lang-option-uz" class="bg-white/5 text-slate-400 px-1.5 py-0.5 rounded-md">UZB</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ОКОШКО ИНФОРМАЦИИ О ТРАНЗАКЦИИ -->
+    <div id="tx-details-screen" class="fixed inset-0 z-50 hidden flex-col p-4 backdrop-blur-md bg-black/50 opacity-0 transition-all duration-300">
+        <div class="flex items-center gap-3 w-full mb-6 relative z-10">
+            <button onclick="closeTransactionDetails()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white active:scale-90 transition-transform">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white" id="lbl-tx-title">Детали платежа</h2>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center w-full">
+            <div class="app-card border p-6 text-center space-y-5 max-w-sm w-full transform scale-90 transition-transform duration-300 text-white bg-[#111827]/90 shadow-2xl">
+                <div class="w-16 h-16 bg-emerald-500/20 border border-emerald-500/30 rounded-full mx-auto flex items-center justify-center text-emerald-400 shadow-lg">
+                    <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white" id="tx-det-name">---</h3>
+                    <p class="text-xl font-black text-emerald-400 mt-1" id="tx-det-sum">---</p>
+                </div>
+                <div class="border-t border-white/10 pt-4 text-left space-y-3 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-400" id="lbl-tx-status">Статус:</span><span class="font-bold text-emerald-400 flex items-center gap-1"><span class="w-2 h-2 bg-emerald-500 rounded-full"></span> Успешно</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400" id="lbl-tx-date">Дата и время:</span><span class="font-medium text-slate-200" id="tx-det-date">---</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400" id="lbl-tx-id">Игровой ID:</span><span class="font-mono text-blue-400" id="tx-det-uid">---</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400" id="lbl-tx-hash">ID Транзакции:</span><span class="font-mono text-slate-400" id="tx-det-hash">---</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ -->
+    <div id="profile-screen" class="fixed inset-0 z-50 hidden flex-col p-4 backdrop-blur-md bg-black/50 opacity-0 transition-all duration-300">
+        <div class="flex items-center gap-3 w-full mb-6 relative z-10">
+            <button onclick="closeProfile()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white active:scale-90 transition-transform">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white" id="lbl-profile-title">Личный профиль</h2>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center w-full">
+            <div class="app-card border p-6 text-center space-y-5 max-w-sm w-full transform scale-90 transition-transform duration-300 text-white bg-[#111827]/90 shadow-2xl">
+                <div class="w-20 h-20 bg-indigo-600 rounded-full mx-auto flex items-center justify-center text-2xl font-bold text-white shadow-lg">M</div>
+                <div>
+                    <h3 class="text-base font-bold text-white" id="prof-user-name">@cosfarm</h3>
+                    <p class="text-xs text-slate-400 mt-1" id="lbl-profile-id">ID Пользователя: 8749204</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- НИЖНИЙ БАР -->
+    <div id="bottom-nav-container" class="fixed bottom-5 left-4 right-4 z-40">
+        <nav id="bottom-nav-bar" class="bg-white/10 backdrop-blur-xl border border-white/10 rounded-3xl p-1.5 flex justify-around items-center shadow-xl relative">
+            <div id="nav-indicator" class="nav-indicator"></div>
+            
+            <button onclick="handleNavClick('home')" id="nav-home" class="flex flex-col items-center gap-1.5 py-2 flex-1 text-blue-500 z-10 transition-colors">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold" id="nav-lbl-home">Главная</span>
+            </button>
+            <button onclick="handleNavClick('history')" id="nav-history" class="flex flex-col items-center gap-1.5 py-2 flex-1 text-slate-400 z-10 transition-colors">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold" id="nav-lbl-history">История</span>
+            </button>
+            <button onclick="handleNavClick('settings')" id="nav-settings" class="flex flex-col items-center gap-1.5 py-2 flex-1 text-slate-400 z-10 transition-colors">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold" id="nav-lbl-settings">Настройки</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let currentLang = 'ru'; 
+        let currentScreen = 'home';
+        let accountBalance = 0; // Локальный баланс
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateNavIndicator('home');
+            updateBalanceUI();
+        });
+
+        function updateBalanceUI() {
+            const formatted = accountBalance.toLocaleString('ru-RU');
+            document.getElementById('top-balance-val').innerText = formatted;
+            document.getElementById('banner-balance-text').innerHTML = `${formatted} <span class="text-lg font-medium opacity-80" id="currency-text">${currentLang === 'ru' ? 'сум' : "so'm"}</span>`;
+        }
+
+        function handleNavClick(tabName) {
+            if (currentScreen === tabName) return;
+            switchTab(tabName);
+            updateNavIndicator(tabName);
+        }
+
+        function updateNavIndicator(tabName) {
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            const indicator = document.getElementById('nav-indicator');
+            if(activeBtn && indicator) {
+                indicator.style.width = `${activeBtn.offsetWidth}px`;
+                indicator.style.left = `${activeBtn.offsetLeft}px`;
+            }
+        }
+
+        function switchTab(tabName) {
+            currentScreen = tabName;
+            ['home', 'history', 'settings'].forEach(tab => {
+                const screenEl = document.getElementById(`screen-${tab}`);
+                const navEl = document.getElementById(`nav-${tab}`);
+                if (tab === tabName) {
+                    screenEl.classList.remove('hidden');
+                    setTimeout(() => screenEl.classList.remove('opacity-0', 'scale-95'), 5);
+                    navEl.classList.add('text-blue-500');
+                    navEl.classList.remove('text-slate-400');
+                } else {
+                    screenEl.classList.add('hidden', 'opacity-0', 'scale-95');
+                    navEl.classList.remove('text-blue-500');
+                    navEl.classList.add('text-slate-400');
+                }
+            });
+            document.getElementById('deposit-screen').classList.add('hidden', 'opacity-0', 'scale-95');
+            document.getElementById('pubg-screen').classList.add('hidden', 'opacity-0', 'scale-95');
+            closeProfile();
+            closeTransactionDetails();
+        }
+
+        function switchMainTab(subTab) {
+            const btnGames = document.getElementById('main-tab-games-btn');
+            const btnPromos = document.getElementById('main-tab-promos-btn');
+            const blockGames = document.getElementById('main-tab-games');
+            const blockPromos = document.getElementById('main-tab-promos');
+
+            if (subTab === 'games') {
+                btnGames.className = "flex-1 bg-blue-600 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition-all";
+                btnPromos.className = "flex-1 text-xs font-semibold py-2.5 rounded-xl text-slate-400 transition-all";
+                blockGames.classList.remove('hidden');
+                blockPromos.classList.add('hidden');
+            } else {
+                btnPromos.className = "flex-1 bg-blue-600 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition-all";
+                btnGames.className = "flex-1 text-xs font-semibold py-2.5 rounded-xl text-slate-400 transition-all";
+                blockPromos.classList.remove('hidden');
+                blockGames.classList.add('hidden');
+            }
+        }
+
+        function navigateTo(targetScreenId) {
+            document.getElementById(`screen-${currentScreen}`).classList.add('hidden', 'opacity-0', 'scale-95');
+            const targetEl = document.getElementById(targetScreenId);
+            targetEl.classList.remove('hidden');
+            setTimeout(() => targetEl.classList.remove('opacity-0', 'scale-95'), 10);
+        }
+
+        function navigateBack() {
+            ['deposit-screen', 'pubg-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden', 'opacity-0', 'scale-95');
+            });
+            const rootEl = document.getElementById(`screen-${currentScreen}`);
+            rootEl.classList.remove('hidden');
+            setTimeout(() => rootEl.classList.remove('opacity-0', 'scale-95'), 10);
+        }
+
+        // БЫСТРЫЙ ВЫБОР СУММЫ ПОПОЛНЕНИЯ
+        function setDepositAmount(amount) {
+            document.getElementById('deposit-input-field').value = amount;
+        }
+
+        // ИМИТАЦИЯ ПРОВЕРКИ И ЗАЧИСЛЕНИЯ ПЛАТЕЖА
+        function processDepositVerification() {
+            const inputField = document.getElementById('deposit-input-field');
+            const amount = parseInt(inputField.value);
+
+            if (!amount || amount <= 0) {
+                alert(currentLang === 'ru' ? 'Пожалуйста, введите корректную сумму.' : "Iltimos, to'g'ri summani kiriting.");
+                return;
+            }
+
+            const btn = document.getElementById('btn-deposit-go');
+            const btnText = document.getElementById('btn-deposit-text');
+            
+            // Анимация проверки
+            btn.disabled = true;
+            btn.classList.replace('bg-blue-600', 'bg-amber-600');
+            btnText.innerText = currentLang === 'ru' ? "Проверяем зачисление..." : "To'lov tekshirilmoqda...";
+
+            setTimeout(() => {
+                // Возвращаем кнопку в исходное состояние
+                btn.disabled = false;
+                btn.classList.replace('bg-amber-600', 'bg-blue-600');
+                btnText.innerText = currentLang === 'ru' ? "Проверить платеж" : "To'lovni tekshirish";
+
+                // Начисляем баланс
+                accountBalance += amount;
+                updateBalanceUI();
+
+                // Форматируем данные транзакции
+                const txName = currentLang === 'ru' ? "Пополнение баланса" : "Balansni to'ldirish";
+                const txSum = `+ ${amount.toLocaleString('ru-RU')} UZS`;
+                const now = new Date();
+                const txDate = `${now.getDate().toString().padStart(2, '0')}.${(now.getMonth()+1).toString().padStart(2, '0')}.${now.getFullYear()}, ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                const txHash = 'TXN-' + Math.floor(10000000 + Math.random() * 90000000);
+
+                // Добавляем запись в начало истории
+                const historyContainer = document.getElementById('history-list-container');
+                const newTxHtml = `
+                    <div onclick="openTransactionDetails('${txName}', '${txSum}', '${txDate}', 'Внутренний', '${txHash}')" class="app-card border p-4 flex justify-between items-center bg-slate-900/10 cursor-pointer active:scale-[0.98] transition-transform">
+                        <div>
+                            <div class="text-xs font-semibold text-white">${txName}</div>
+                            <div class="text-[10px] text-slate-400 mt-1">${txDate}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-emerald-500">${txSum}</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                        </div>
+                    </div>
+                `;
+                historyContainer.insertAdjacentHTML('afterbegin', newTxHtml);
+                lucide.createIcons();
+
+                // Очищаем форму и открываем модалку с подтверждением
+                inputField.value = '';
+                openTransactionDetails(txName, txSum, txDate, 'Внутренний аккаунт', txHash);
+            }, 2000);
+        }
+
+        // МОДАЛКА ДЕТАЛЕЙ ТРАНЗАКЦИИ
+        function openTransactionDetails(name, sum, date, uid, hash) {
+            document.getElementById('tx-det-name').innerText = name;
+            document.getElementById('tx-det-sum').innerText = sum;
+            document.getElementById('tx-det-date').innerText = date;
+            document.getElementById('tx-det-uid').innerText = uid;
+            document.getElementById('tx-det-hash').innerText = hash;
+
+            const modal = document.getElementById('tx-details-screen');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.add('opacity-100');
+                modal.querySelector('.transform').classList.remove('scale-90');
+            }, 10);
+        }
+
+        function closeTransactionDetails() {
+            const modal = document.getElementById('tx-details-screen');
+            if (modal.classList.contains('hidden')) return;
+            modal.classList.remove('opacity-100');
+            modal.querySelector('.transform').classList.add('scale-90');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        }
+
+        function openProfile() {
+            const profileModal = document.getElementById('profile-screen');
+            profileModal.classList.remove('hidden');
+            setTimeout(() => {
+                profileModal.classList.add('opacity-100');
+                profileModal.querySelector('.transform').classList.remove('scale-90');
+            }, 10);
+        }
+
+        function closeProfile() {
+            const profileModal = document.getElementById('profile-screen');
+            if (profileModal.classList.contains('hidden')) return;
+            profileModal.classList.remove('opacity-100');
+            profileModal.querySelector('.transform').classList.add('scale-90');
+            setTimeout(() => { profileModal.classList.add('hidden'); }, 200);
+        }
+
+        function toggleAppLanguage() {
+            currentLang = currentLang === 'ru' ? 'uz' : 'ru';
+            updateBalanceUI();
+            
+            document.getElementById('lang-option-ru').className = currentLang === 'ru' ? "bg-blue-600 text-white px-1.5 py-0.5 rounded-md shadow" : "bg-white/5 text-slate-400 px-1.5 py-0.5 rounded-md";
+            document.getElementById('lang-option-uz').className = currentLang === 'uz' ? "bg-blue-600 text-white px-1.5 py-0.5 rounded-md shadow" : "bg-white/5 text-slate-400 px-1.5 py-0.5 rounded-md";
+            
+            if(currentLang === 'uz') {
+                document.getElementById('lbl-header-sub').innerText = "Profil va ID";
+                document.getElementById('lang-widget-title').innerText = "Akkount balansi";
+                document.getElementById('btn-lbl-deposit').innerText = "To'ldirish";
+                document.getElementById('btn-lbl-promo').innerText = "Promokodlar";
+                document.getElementById('btn-lbl-support').innerText = "Yordam";
+                document.getElementById('main-tab-games-btn').innerText = "O'yinlar";
+                document.getElementById('main-tab-promos-btn').innerText = "Promokodlar";
+                document.getElementById('lbl-badge-instant').innerText = "Tezkor";
+                document.getElementById('lbl-settings-title').innerText = "Tizim sozlamalari";
+                document.getElementById('lbl-settings-lang').innerText = "Ilova tili";
+                document.getElementById('nav-lbl-home').innerText = "Asosiy";
+                document.getElementById('nav-lbl-history').innerText = "Tarix";
+                document.getElementById('nav-lbl-settings').innerText = "Sozlamalar";
+                document.getElementById('lbl-history-title').innerText = "Amaliyotlar tarixi";
+                document.getElementById('lbl-tx-title').innerText = "To'lov tafsilotlari";
+                document.getElementById('lbl-tx-status').innerText = "Status:";
+                document.getElementById('lbl-tx-date').innerText = "Sana va vaqt:";
+                document.getElementById('lbl-tx-id').innerText = "Hisob turi:";
+                document.getElementById('lbl-deposit-amount').innerText = "To'lov summasini kiriting (UZS)";
+                document.getElementById('btn-deposit-text').innerText = "To'lovni tekshirish";
+            } else {
+                document.getElementById('lbl-header-sub').innerText = "Профиль и ID";
+                document.getElementById('lang-widget-title').innerText = "Баланс аккаунта";
+                document.getElementById('btn-lbl-deposit').innerText = "Пополнить";
+                document.getElementById('btn-lbl-promo').innerText = "Промокоды";
+                document.getElementById('btn-lbl-support').innerText = "Поддержка";
+                document.getElementById('main-tab-games-btn').innerText = "Игры";
+                document.getElementById('main-tab-promos-btn').innerText = "Промокоды";
+                document.getElementById('lbl-badge-instant').innerText = "Мгновенно";
+                document.getElementById('lbl-settings-title').innerText = "Настройки системы";
+                document.getElementById('lbl-settings-lang').innerText = "Язык приложения";
+                document.getElementById('nav-lbl-home').innerText = "Главная";
+                document.getElementById('nav-lbl-history').innerText = "История";
+                document.getElementById('nav-lbl-settings').innerText = "Настройки";
+                document.getElementById('lbl-history-title').innerText = "История операций";
+                document.getElementById('lbl-tx-title').innerText = "Детали платежа";
+                document.getElementById('lbl-tx-status').innerText = "Статус:";
+                document.getElementById('lbl-tx-date').innerText = "Дата и время:";
+                document.getElementById('lbl-tx-id').innerText = "Тип счета:";
+                document.getElementById('lbl-deposit-amount').innerText = "Укажите сумму пополнения (UZS)";
+                document.getElementById('btn-deposit-text').innerText = "Проверить платеж";
+            }
+        }
+    </script>
+</body>
+</html>
